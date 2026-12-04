@@ -19,6 +19,8 @@ uint16_t MMU::limiteQuadrosUsuario = TOTAL_BLOCOS_USUARIO;
 uint32_t MMU::pageHits = 0;
 uint32_t MMU::pageFaults = 0;
 MMU::SubstituicaoCallback MMU::callbackSubstituicao = nullptr;
+MMU::CargaBlocoCallback MMU::callbackCargaBloco = nullptr;
+MMU::LiberacaoProcessoCallback MMU::callbackLiberacaoProcesso = nullptr;
 
 namespace {
 bool mmuInicializada = false;
@@ -97,6 +99,12 @@ void MMU::definirPoliticaSubstituicao(SubstituicaoCallback callback) noexcept {
     callbackSubstituicao = callback;
 }
 
+void MMU::definirGanchosSubstituicao(CargaBlocoCallback aoCarregar,
+                                     LiberacaoProcessoCallback aoLiberar) noexcept {
+    callbackCargaBloco = aoCarregar;
+    callbackLiberacaoProcesso = aoLiberar;
+}
+
 // ============================================================================
 // 3. MAPEAMENTO E ALOCAÇÃO DE BLOCOS POR PROCESSO
 // ============================================================================
@@ -154,6 +162,11 @@ void MMU::mapearBloco(int pid, uint16_t blocoLogico, uint16_t quadroFisico) {
     const uint16_t baseFisica = comporEnderecoFisico(quadroFisico, 0);
     for (uint16_t offset = 0; offset < TAM_BLOCO; ++offset) {
         RAM[baseFisica + offset] = 0;
+    }
+
+    // avisa o modulo de substituicao (FIFO / swap-in)
+    if (callbackCargaBloco != nullptr) {
+        callbackCargaBloco(pid, blocoLogico, quadroFisico);
     }
 }
 
@@ -235,6 +248,11 @@ void MMU::desalocarProcesso(int pid) {
         }
     }
     tabelasProcessos.erase(it);
+
+    // limpa os blocos desse processo do swap
+    if (callbackLiberacaoProcesso != nullptr) {
+        callbackLiberacaoProcesso(pid);
+    }
 }
 
 // ============================================================================
@@ -401,4 +419,4 @@ int LerDisco(uint16_t dadoBuscado, const std::vector<uint16_t>& Disco) {
         if (Disco[i] == dadoBuscado) return static_cast<int>(i);
     }
     return -1;
-}
+}

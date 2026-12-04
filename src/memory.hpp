@@ -75,6 +75,11 @@ public:
      */
     using SubstituicaoCallback = int (*)(int pidSolicitante, uint16_t blocoLogico);
 
+    // Usados pelo modulo de substituicao: um e chamado depois de mapear um bloco
+    // (pra trazer do swap) e o outro quando o processo e desalocado.
+    using CargaBlocoCallback = void (*)(int pid, uint16_t blocoLogico, uint16_t quadroFisico);
+    using LiberacaoProcessoCallback = void (*)(int pid);
+
     // --- 1. Operações de Fatiamento de Bits (Bit-Slicing) -------------------
     static EnderecoFatiado fatiarEndereco(uint16_t enderecoLogico) noexcept;
     static uint16_t extrairBloco(uint16_t enderecoLogico) noexcept;
@@ -92,6 +97,9 @@ public:
 
     /** Define o callback de substituição de blocos (FIFO/LRU - Integrante 2) */
     static void definirPoliticaSubstituicao(SubstituicaoCallback callback) noexcept;
+
+    static void definirGanchosSubstituicao(CargaBlocoCallback aoCarregar,
+                                           LiberacaoProcessoCallback aoLiberar) noexcept;
 
     // --- 3. Mapeamento e Alocação de Blocos por Processo --------------------
     static void registrarProcesso(int pid);
@@ -135,6 +143,8 @@ private:
     static uint32_t pageHits;
     static uint32_t pageFaults;
     static SubstituicaoCallback callbackSubstituicao;
+    static CargaBlocoCallback callbackCargaBloco;
+    static LiberacaoProcessoCallback callbackLiberacaoProcesso;
 };
 
 // ============================================================================
@@ -172,4 +182,4 @@ void EscreverMemoriaProcesso(int pid, uint16_t enderecoLogico, uint16_t dado);
  */
 int LerDisco(uint16_t dadoBuscado, const std::vector<uint16_t>& Disco);
 
-#endif // MEMORY_HPP 
+#endif // MEMORY_HPP 

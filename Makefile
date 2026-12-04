@@ -24,6 +24,7 @@ TARGET    := simulador
 # Fontes dos módulos (excluindo main.cpp)
 COMMON_SRCS := \
     $(SRC_DIR)/memory.cpp \
+    $(SRC_DIR)/memory/replacement.cpp \
     $(CONTROL_DIR)/control_unit.cpp \
     $(CPU_DIR)/cpu.cpp \
     $(REG_DIR)/register_bank.cpp \
@@ -46,8 +47,16 @@ TEST_CPU_BIN     := $(BUILD_DIR)/test_cpu
 TEST_CONTROL_BIN := $(BUILD_DIR)/test_control_unit
 TEST_MEM_BIN     := $(BUILD_DIR)/test_memoria
 TEST_CPU_MEM_BIN := $(BUILD_DIR)/test_cpu_memoria
+TEST_SUBST_BIN   := $(BUILD_DIR)/test_substituicao
+EXP_SUBST_BIN    := $(BUILD_DIR)/experimento_substituicao
 
-.PHONY: all run test test_ula test_registers test_cpu test_control_unit test_memoria test_cpu_memoria clean help
+# substituicao FIFO/LRU
+SUBST_OBJS := $(BUILD_DIR)/$(SRC_DIR)/memory.o \
+              $(BUILD_DIR)/$(SRC_DIR)/memory/replacement.o \
+              $(BUILD_DIR)/$(LOADER_DIR)/clock_core.o \
+              $(BUILD_DIR)/$(LOADER_DIR)/metrics.o
+
+.PHONY: all run test test_ula test_registers test_cpu test_control_unit test_memoria test_cpu_memoria test_substituicao experimento_substituicao clean help
 
 # Target padrão
 all: $(TARGET)
@@ -111,6 +120,15 @@ $(TEST_CPU_MEM_BIN): $(BUILD_DIR)/tests/teste_cpu_memoria.o \
 	@mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
+$(TEST_SUBST_BIN): $(BUILD_DIR)/tests/teste_substituicao.o $(SUBST_OBJS) \
+                  $(BUILD_DIR)/$(LOADER_DIR)/ram_loader.o
+	@mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) $^ -o $@
+
+$(EXP_SUBST_BIN): $(BUILD_DIR)/tests/experimento_substituicao.o $(SUBST_OBJS)
+	@mkdir -p $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) $^ -o $@
+
 test_ula: $(TEST_ULA_BIN)
 	@echo ""
 	@echo "--- Executando Testes da ULA ---"
@@ -141,8 +159,18 @@ test_cpu_memoria: $(TEST_CPU_MEM_BIN)
 	@echo "--- Executando Testes CPU + Memoria ---"
 	@./$(TEST_CPU_MEM_BIN)
 
+test_substituicao: $(TEST_SUBST_BIN)
+	@echo ""
+	@echo "--- Executando Testes de Substituicao (FIFO/LRU) ---"
+	@./$(TEST_SUBST_BIN)
+
+experimento_substituicao: $(EXP_SUBST_BIN)
+	@echo ""
+	@echo "--- Experimento FIFO x LRU ---"
+	@./$(EXP_SUBST_BIN)
+
 # Executa todos os testes
-test: test_registers test_ula test_control_unit test_cpu test_memoria test_cpu_memoria
+test: test_registers test_ula test_control_unit test_cpu test_memoria test_cpu_memoria test_substituicao
 	@echo ""
 	@echo "=========================================="
 	@echo "  TODOS OS TESTES PASSARAM COM SUCESSO!   "
@@ -170,5 +198,7 @@ help:
 	@echo "  make test_cpu       - Executa o teste de integração da CPU"
 	@echo "  make test_memoria   - Executa os testes unitários de Memória"
 	@echo "  make test_cpu_memoria - Executa os testes de integração CPU + Memória"
+	@echo "  make test_substituicao - Executa os testes de FIFO/LRU e swap"
+	@echo "  make experimento_substituicao - Gera log/substituicao.csv (FIFO x LRU)"
 	@echo "  make clean          - Remove os binários e diretório de build"
 	@echo "  make help           - Exibe esta mensagem de ajuda"
