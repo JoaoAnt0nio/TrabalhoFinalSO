@@ -182,4 +182,4 @@ void EscreverMemoriaProcesso(int pid, uint16_t enderecoLogico, uint16_t dado);
  */
 int LerDisco(uint16_t dadoBuscado, const std::vector<uint16_t>& Disco);
 
-#endif // MEMORY_HPP 
+#endif // MEMORY_HPP 

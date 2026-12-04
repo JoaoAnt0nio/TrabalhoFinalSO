@@ -419,4 +419,4 @@ int LerDisco(uint16_t dadoBuscado, const std::vector<uint16_t>& Disco) {
         if (Disco[i] == dadoBuscado) return static_cast<int>(i);
     }
     return -1;
-}
+}
