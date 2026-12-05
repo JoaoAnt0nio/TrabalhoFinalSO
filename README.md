@@ -20,7 +20,7 @@ O projeto implementa uma CPU modular, memória RAM, processamento em lote
 -   Memória de 65.536 palavras de 16 bits
     -   Área protegida do sistema: `0x0000`--`0x01FF`
     -   Área de usuário a partir de `0x0200`
--   Execução sequencial de Jobs
+-   Lote fechado com execução em múltiplos núcleos e troca de contexto por quantum
 -   Simulação de clock e acessos à RAM/disco
 -   Geração de métricas em `output.dat`
 
@@ -38,8 +38,8 @@ O projeto implementa uma CPU modular, memória RAM, processamento em lote
 ├── loader/         # Batch, clock, parser, métricas e relatório
 ├── src/
 │   ├── cpu/        # CPU, ULA, controle e registradores
-│   ├── memory.*    # Memória principal
-│   └── so.*        # Sistema
+│   ├── kernel/     # Núcleos, PCBs e troca de contexto
+│   └── memory.*    # Memória principal e MMU
 ├── tests/          # Testes
 ├── main.cpp
 ├── Makefile
@@ -78,6 +78,18 @@ make
 make run
 ```
 
+Por padrão, o lote usa dois núcleos, fila por ordem de entrada e execução até
+o `HALT`. Escolha `--nucleos 1` para executar com um núcleo ou informe um
+`--quantum` positivo para reenfileirar um processo no fim de sua fatia.
+
+```bash
+./simulador --nucleos 2 --quantum 1 tests/job1_soma.txt tests/job2_vetor.txt tests/job3_loop.txt
+./simulador --nucleos 2 --substituicao lru --quadros 1
+```
+
+O total de ciclos multicore conta um passo por núcleo ocupado no mesmo ciclo.
+O relatório por job registra separadamente o custo de acessos à RAM e ao disco.
+
 ### Testes
 Para executar toda a suíte de testes:
 ``` bash
@@ -92,6 +104,7 @@ make test_control_unit
 make test_cpu
 make test_memoria
 make test_cpu_memoria
+make test_multicore
 ```
 
 ### Limpar
@@ -108,7 +121,9 @@ make help
 
 ## Jobs
 
-Os programas executados pelo simulador são representados por arquivos .txt compostos por instruções hexadecimais de 16 bits. Os endereços carregados em memória são relativos à base de usuário (0x0200).
+Os programas são arquivos `.txt` com instruções hexadecimais de 16 bits. Cada
+processo começa no endereço lógico `0x0000`. A MMU usa o PID para mapear os
+endereços lógicos aos quadros físicos de usuário, que começam em `0x0200`.
 
 Exemplo:
 
@@ -124,8 +139,6 @@ F000
 0B 0007
 0C 0000
 ```
-
-Os endereços dos Jobs são relativos à base `0x0200`.
 
 Consulte o [Manual da Máquina --- Assembly](docs/SO_ManualAssembly.pdf)
 para o formato completo dos programas e a codificação das instruções.

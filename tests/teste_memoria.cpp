@@ -1,6 +1,7 @@
 #include "../src/memory.hpp"
 #include <cassert>
 #include <iostream>
+#include <stdexcept>
 
 using namespace std;
 
@@ -120,6 +121,15 @@ void testeLimiteQuadrosESubstituicaoCallback() {
     // Limita a memória de usuário a apenas 2 quadros físicos para testar esgotamento e substituição
     MMU::inicializar(2);
     assert(MMU::obterQuadrosUsuarioLivres() == 2);
+
+    bool rejeitouQuadroForaDoLimite = false;
+    try {
+        MMU::mapearBloco(1, 0, PRIMEIRO_BLOCO_USER + 2);
+    } catch (const out_of_range&) {
+        rejeitouQuadroForaDoLimite = true;
+    }
+    assert(rejeitouQuadroForaDoLimite);
+    assert(!MMU::blocoEstaPresente(1, 0));
 
     int q0 = MMU::alocarBloco(1, 0);
     int q1 = MMU::alocarBloco(1, 1);

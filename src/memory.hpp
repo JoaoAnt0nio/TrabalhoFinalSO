@@ -105,6 +105,8 @@ public:
     static void registrarProcesso(int pid);
     static int alocarBloco(int pid, uint16_t blocoLogico);
     static void mapearBloco(int pid, uint16_t blocoLogico, uint16_t quadroFisico);
+    // Registra escritas diretas do loader em um bloco residente.
+    static void marcarBlocoModificado(int pid, uint16_t blocoLogico);
     static void desalocarBloco(int pid, uint16_t blocoLogico);
     static void desalocarProcesso(int pid);
 

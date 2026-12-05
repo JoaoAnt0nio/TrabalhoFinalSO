@@ -30,7 +30,7 @@ struct InstrucaoDecodificada {
  * ============================================================================
  * O "maestro" da CPU. Não realiza cálculos nem armazena dados por conta
  * própria: a UC apenas orquestra o ciclo de instrução, comandando o
- * RegisterBank, a ULA e a Interface de Memória (LerMemoria/EscreverMemoria).
+ * RegisterBank, a ULA e a interface de memória.
  *
  * Responsabilidades (conforme especificação da Prática 0):
  * 1. BUSCA (Fetch)         - Lê a instrução apontada pelo PC na RAM e
@@ -45,7 +45,7 @@ struct InstrucaoDecodificada {
  *
  * Fronteiras respeitadas:
  * - A UC nunca acessa o vetor RAM diretamente; toda transferência passa
- *   pelas funções mediadoras LerMemoria/EscreverMemoria.
+ *   pelas funções mediadoras da memória.
  * - A UC não realiza contas por conta própria; toda aritmética/lógica é
  *   delegada à ULA. A UC apenas decide QUANDO e COM QUAIS operandos a
  *   ULA deve ser acionada, e o que fazer com o resultado.
@@ -75,9 +75,10 @@ public:
    * @brief Etapa de BUSCA (Fetch).
    * Lê a palavra de 16 bits apontada pelo PC através da Interface de
    * Memória, grava-a no Instruction Register (IR) e incrementa o PC.
+   * @param pid PID do espaço lógico ou zero para acesso físico.
    * @return A instrução (IR) recém buscada.
    */
-  uint16_t fetch(RegisterBank &regBank);
+  uint16_t fetch(RegisterBank &regBank, int pid = 0);
 
   /**
    * @brief Etapa de DECODIFICAÇÃO (Decode).
@@ -94,13 +95,13 @@ public:
    * @throws std::runtime_error se o opcode for desconhecido.
    */
   void execute(const InstrucaoDecodificada &instr, RegisterBank &regBank,
-               ULA &ula);
+               ULA &ula, int pid = 0);
 
   /**
    * @brief Executa um ciclo de instrução completo (Fetch -> Decode -> Execute).
    * Não faz nada se a UC já estiver em estado HALT.
    */
-  void step(RegisterBank &regBank, ULA &ula);
+  void step(RegisterBank &regBank, ULA &ula, int pid = 0);
 };
 
 #endif // CONTROL_UNIT_HPP

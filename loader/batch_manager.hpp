@@ -1,17 +1,23 @@
 #ifndef BATCH_MANAGER_HPP
 #define BATCH_MANAGER_HPP
 
-#include <vector>
+#include "../src/memory/replacement.hpp"
+#include <cstddef>
+#include <cstdint>
 #include <string>
+#include <vector>
 
-/**
- * BatchManager - Gerenciador do ciclo de vida em lote, transição de jobs e reset de contexto
- * Integrante responsável: Integrante 7
- */
+struct ConfiguracaoLote {
+    std::size_t nucleos = 2;
+    uint32_t quantum = 0;
+    PoliticaSubstituicao substituicao = PoliticaSubstituicao::FIFO;
+    uint16_t quadros = TOTAL_BLOCOS_USUARIO;
+};
+
 class BatchManager {
 public:
-    // Executa uma lista sequencial de arquivos de jobs em lote
-    static void executarLote(const std::vector<std::string>& listaArquivosJobs);
+    static void executarLote(const std::vector<std::string>& listaArquivosJobs,
+                             const ConfiguracaoLote& configuracao = {});
 };
 
 #endif // BATCH_MANAGER_HPP

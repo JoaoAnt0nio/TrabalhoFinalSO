@@ -3,6 +3,18 @@
 #include <stdexcept>
 #include <string>
 
+namespace {
+
+uint16_t enderecoNoContexto(uint16_t enderecoRelativo, int pid) {
+  return pid == 0 ? OS_RESERVED_MEM + enderecoRelativo : enderecoRelativo;
+}
+
+uint16_t lerNoContexto(uint16_t endereco, int pid) {
+  return pid == 0 ? LerMemoria(endereco) : LerMemoriaProcesso(pid, endereco);
+}
+
+} // namespace
+
 // ----------------------------------------------------------------------------
 // Construtor e Controle Básico
 // ----------------------------------------------------------------------------
@@ -15,11 +27,11 @@ bool ControlUnit::isHalted() const { return haltStatus; }
 // ----------------------------------------------------------------------------
 // Etapa 1: BUSCA (Fetch)
 // ----------------------------------------------------------------------------
-uint16_t ControlUnit::fetch(RegisterBank &regBank) {
+uint16_t ControlUnit::fetch(RegisterBank &regBank, int pid) {
   // Lê a instrução de 16 bits apontada pelo PC, através da Interface de
   // Memória (nunca acessando o vetor RAM diretamente).
   uint16_t pc = regBank.getPC();
-  uint16_t IR = LerMemoria(pc);
+  uint16_t IR = lerNoContexto(pc, pid);
 
   regBank.setIR(IR);
   regBank.incrementPC(); // Avança o PC para a próxima palavra
@@ -70,21 +82,24 @@ void ControlUnit::dispararULA(RegisterBank &regBank, ULA &ula, uint16_t opcode,
 // Etapa 3: EXECUÇÃO (Execute)
 // ----------------------------------------------------------------------------
 void ControlUnit::execute(const InstrucaoDecodificada &instr,
-                          RegisterBank &regBank, ULA &ula) {
+                          RegisterBank &regBank, ULA &ula, int pid) {
   switch (instr.opcode) {
 
   // --- Transferência de Memória (Paradigma Load/Store) ---
   case OP_LOAD:
-    // RAM -> Registrador. Endereço do job é relativo; soma-se a base
-    // reservada ao SO para obter o endereço físico real.
-    regBank.write(instr.regDest, LerMemoria(instr.endereco + OS_RESERVED_MEM));
+    regBank.write(instr.regDest,
+                  lerNoContexto(enderecoNoContexto(instr.endereco, pid), pid));
     break;
 
-  case OP_STORE:
-    // Registrador -> RAM.
-    EscreverMemoria(instr.endereco + OS_RESERVED_MEM,
-                    regBank.read(instr.regDest));
+  case OP_STORE: {
+    const uint16_t valor = regBank.read(instr.regDest);
+    if (pid == 0) {
+      EscreverMemoria(enderecoNoContexto(instr.endereco, pid), valor);
+    } else {
+      EscreverMemoriaProcesso(pid, instr.endereco, valor);
+    }
     break;
+  }
 
   // --- Aritmética e Lógica (delegadas integralmente à ULA) ---
   case OP_ADD:
@@ -103,20 +118,20 @@ void ControlUnit::execute(const InstrucaoDecodificada &instr,
     // de uma subtração: se (regDest - regF1) == 0, os valores são iguais.
     ula.execute(SUB, regBank.read(instr.regDest), regBank.read(instr.regF1));
     if (ula.result == 0) {
-      regBank.setPC(instr.endereco + OS_RESERVED_MEM);
+      // No modo lógico, a próxima busca traduz o novo PC usando o PID.
+      regBank.setPC(enderecoNoContexto(instr.endereco, pid));
     }
     break;
 
   case OP_JUMP:
     // Salto incondicional: a UC altera o PC diretamente (não é
     // responsabilidade da ULA, conforme diretrizes do projeto).
-    regBank.setPC(instr.enderecoJump + OS_RESERVED_MEM);
+    regBank.setPC(enderecoNoContexto(instr.enderecoJump, pid));
     break;
 
   // --- Sistema ---
   case OP_HALT:
-    // Fim do job atual: sinaliza para o Sistema Operacional (Loader)
-    // encerrar o laço de execução e carregar o próximo job do lote.
+    // Sinaliza ao gerenciador que o processo concluiu sua execução.
     haltStatus = true;
     break;
 
@@ -130,13 +145,13 @@ void ControlUnit::execute(const InstrucaoDecodificada &instr,
 // ----------------------------------------------------------------------------
 // Ciclo Completo de Instrução (Fetch -> Decode -> Execute)
 // ----------------------------------------------------------------------------
-void ControlUnit::step(RegisterBank &regBank, ULA &ula) {
+void ControlUnit::step(RegisterBank &regBank, ULA &ula, int pid) {
   if (haltStatus)
     return;
 
-  uint16_t IR = fetch(regBank);
+  uint16_t IR = fetch(regBank, pid);
   InstrucaoDecodificada instr = decode(IR);
-  execute(instr, regBank, ula);
+  execute(instr, regBank, ula, pid);
 
   instExecutadas++;
 }

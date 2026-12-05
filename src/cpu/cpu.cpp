@@ -1,5 +1,5 @@
 #include "cpu.hpp"
-#include <iostream>
+#include <stdexcept>
 
 // ----------------------------------------------------------------------------
 // Construtor e Controle Básico da CPU
@@ -9,9 +9,19 @@ CPU::CPU() {
 }
 
 void CPU::reset() {
+    pidAtual = 0;
     regBank.reset();
     regBank.setPC(OS_RESERVED_MEM); // Inicia apontando para o início da área do job na RAM
     controlUnit.reset();            // Limpa a flag de HALT da UC
+}
+
+void CPU::carregarContexto(int pid, const CPUContext& contexto) {
+    if (pid <= 0) {
+        throw std::invalid_argument("CPU: o PID do processo deve ser positivo");
+    }
+    pidAtual = pid;
+    regBank.setContext(contexto);
+    controlUnit.reset();
 }
 
 void CPU::setPC(uint16_t startAddress) {
@@ -49,14 +59,8 @@ const ControlUnit& CPU::getControlUnit() const {
 // ----------------------------------------------------------------------------
 // Ciclo de Instrução (Busca -> Decodificação -> Execução)
 // ----------------------------------------------------------------------------
-// A CPU não implementa mais o ciclo de instrução por conta própria: ela
-// apenas repassa suas duas dependências internas (regBank e ula) para a
-// Unidade de Controle, que é quem efetivamente busca a instrução na RAM
-// (via LerMemoria), atualiza PC/IR, decodifica os campos por mascaramento
-// de bits e executa a operação (aritmética/lógica via ULA, LOAD/STORE via
-// interface de memória, ou desvio de fluxo/HALT diretamente sobre o PC).
 void CPU::step() {
-    controlUnit.step(regBank, ula);
+    controlUnit.step(regBank, ula, pidAtual);
 }
 
 // ----------------------------------------------------------------------------
