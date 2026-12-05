@@ -33,6 +33,7 @@ bool RAMLoader::carregarNaRAM(const JobData& job, uint16_t* ram, uint32_t tamRam
             return false;
         }
         ram[endFisico] = job.instrucoes[idx];
+        MMU::marcarBlocoModificado(pid, fatia.bloco);
     }
 
     // 2) Carrega as variáveis da seção .data em seus respectivos blocos e offsets lógicos
@@ -51,6 +52,7 @@ bool RAMLoader::carregarNaRAM(const JobData& job, uint16_t* ram, uint32_t tamRam
             return false;
         }
         ram[endFisico] = valor;
+        MMU::marcarBlocoModificado(pid, fatia.bloco);
     }
 
     return true;

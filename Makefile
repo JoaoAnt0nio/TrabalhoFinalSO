@@ -25,6 +25,7 @@ TARGET    := simulador
 COMMON_SRCS := \
     $(SRC_DIR)/memory.cpp \
     $(SRC_DIR)/memory/replacement.cpp \
+    $(SRC_DIR)/kernel/multicore.cpp \
     $(CONTROL_DIR)/control_unit.cpp \
     $(CPU_DIR)/cpu.cpp \
     $(REG_DIR)/register_bank.cpp \
@@ -48,6 +49,7 @@ TEST_CONTROL_BIN := $(BUILD_DIR)/test_control_unit
 TEST_MEM_BIN     := $(BUILD_DIR)/test_memoria
 TEST_CPU_MEM_BIN := $(BUILD_DIR)/test_cpu_memoria
 TEST_SUBST_BIN   := $(BUILD_DIR)/test_substituicao
+TEST_MULTI_BIN   := $(BUILD_DIR)/test_multicore
 EXP_SUBST_BIN    := $(BUILD_DIR)/experimento_substituicao
 
 # substituicao FIFO/LRU
@@ -56,7 +58,7 @@ SUBST_OBJS := $(BUILD_DIR)/$(SRC_DIR)/memory.o \
               $(BUILD_DIR)/$(LOADER_DIR)/clock_core.o \
               $(BUILD_DIR)/$(LOADER_DIR)/metrics.o
 
-.PHONY: all run test test_ula test_registers test_cpu test_control_unit test_memoria test_cpu_memoria test_substituicao experimento_substituicao clean help
+.PHONY: all run test test_ula test_registers test_cpu test_control_unit test_memoria test_cpu_memoria test_substituicao test_multicore experimento_substituicao clean help
 
 # Target padrão
 all: $(TARGET)
@@ -72,10 +74,13 @@ $(TARGET): $(MAIN_OBJ) $(COMMON_OBJS)
 # ------------------------------------------------------------------------------
 # Regra Genérica para Objetos C++ (.cpp -> .o)
 # ------------------------------------------------------------------------------
-$(BUILD_DIR)/%.o: %.cpp
+$(BUILD_DIR)/%.o: %.cpp Makefile
 	@mkdir -p $(dir $@)
 	@echo "==> Compilando: $<"
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) -MMD -MP -c $< -o $@
+
+-include $(COMMON_OBJS:.o=.d) $(MAIN_OBJ:.o=.d) \
+         $(patsubst %.cpp,$(BUILD_DIR)/%.d,$(wildcard $(TESTS_DIR)/*.cpp tests/*.cpp))
 
 # ------------------------------------------------------------------------------
 # Execução do Simulador (lote com os jobs padrão de tests/)
@@ -125,6 +130,9 @@ $(TEST_SUBST_BIN): $(BUILD_DIR)/tests/teste_substituicao.o $(SUBST_OBJS) \
 	@mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
+$(TEST_MULTI_BIN): $(BUILD_DIR)/tests/teste_multicore.o $(COMMON_OBJS)
+	$(CXX) $(CXXFLAGS) $^ -o $@
+
 $(EXP_SUBST_BIN): $(BUILD_DIR)/tests/experimento_substituicao.o $(SUBST_OBJS)
 	@mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) $^ -o $@
@@ -164,13 +172,18 @@ test_substituicao: $(TEST_SUBST_BIN)
 	@echo "--- Executando Testes de Substituicao (FIFO/LRU) ---"
 	@./$(TEST_SUBST_BIN)
 
+test_multicore: $(TEST_MULTI_BIN)
+	@echo ""
+	@echo "--- Executando Testes de Multicore ---"
+	@./$(TEST_MULTI_BIN)
+
 experimento_substituicao: $(EXP_SUBST_BIN)
 	@echo ""
 	@echo "--- Experimento FIFO x LRU ---"
 	@./$(EXP_SUBST_BIN)
 
 # Executa todos os testes
-test: test_registers test_ula test_control_unit test_cpu test_memoria test_cpu_memoria test_substituicao
+test: test_registers test_ula test_control_unit test_cpu test_memoria test_cpu_memoria test_substituicao test_multicore
 	@echo ""
 	@echo "=========================================="
 	@echo "  TODOS OS TESTES PASSARAM COM SUCESSO!   "
@@ -199,6 +212,7 @@ help:
 	@echo "  make test_memoria   - Executa os testes unitários de Memória"
 	@echo "  make test_cpu_memoria - Executa os testes de integração CPU + Memória"
 	@echo "  make test_substituicao - Executa os testes de FIFO/LRU e swap"
+	@echo "  make test_multicore - Executa os testes de multicore e troca de contexto"
 	@echo "  make experimento_substituicao - Gera log/substituicao.csv (FIFO x LRU)"
 	@echo "  make clean          - Remove os binários e diretório de build"
 	@echo "  make help           - Exibe esta mensagem de ajuda"

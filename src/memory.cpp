@@ -126,6 +126,9 @@ void MMU::mapearBloco(int pid, uint16_t blocoLogico, uint16_t quadroFisico) {
     if (quadroFisico < PRIMEIRO_BLOCO_USER || quadroFisico >= TOTAL_BLOCOS_RAM) {
         throw std::runtime_error("SEGFAULT MMU: Tentativa de mapear bloco em quadro reservado ao SO!");
     }
+    if (quadroFisico >= PRIMEIRO_BLOCO_USER + limiteQuadrosUsuario) {
+        throw std::out_of_range("MMU::mapearBloco - Quadro fisico excede o limite configurado");
+    }
 
     registrarProcesso(pid);
 
@@ -205,6 +208,16 @@ int MMU::alocarBloco(int pid, uint16_t blocoLogico) {
     }
 
     return -1; // Sem quadros disponíveis e sem política de substituição capaz de liberar
+}
+
+void MMU::marcarBlocoModificado(int pid, uint16_t blocoLogico) {
+    auto it = tabelasProcessos.find(pid);
+    if (it != tabelasProcessos.end() && blocoLogico < TOTAL_BLOCOS_RAM) {
+        EntradaTabelaBlocos& entrada = it->second[blocoLogico];
+        if (entrada.presente) {
+            entrada.modificado = true;
+        }
+    }
 }
 
 void MMU::desalocarBloco(int pid, uint16_t blocoLogico) {

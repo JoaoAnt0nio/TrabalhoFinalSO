@@ -171,6 +171,23 @@ void testeIntegracaoRamLoader() {
     cout << "OK: RAMLoader + substituicao: job expulso volta intacto do swap\n";
 }
 
+void testeRamLoaderPreservaDadoAposNovaExpulsao() {
+    for (PoliticaSubstituicao pol : {PoliticaSubstituicao::FIFO, PoliticaSubstituicao::LRU}) {
+        GerenciadorSubstituicao::configurar(pol, 1);
+        const JobData job{1, "job_teste", {0xF000}, {{0x40, 11}, {0x0A, 22}, {0x80, 33}}};
+        const int acessosRamAntes = acessosMemoria;
+
+        // O bloco de código retorna do swap para receber o dado 0x0A e sai outra vez.
+        assert(RAMLoader::carregarNaRAM(job));
+        assert(acessosMemoria == acessosRamAntes);
+        assert(MMU::obterPageHits() == 0 && MMU::obterPageFaults() == 0);
+        assert(!MMU::blocoEstaPresente(1, 0));
+        assert(MMU::lerMemoriaProcesso(1, 0) == 0xF000);
+        assert(MMU::lerMemoriaProcesso(1, 0x0A) == 22);
+    }
+    cout << "OK: RAMLoader preserva dado escrito em bloco que volta do swap (FIFO e LRU)\n";
+}
+
 int main() {
     testeCadeiaClassica();
     testeAnomaliaBelady();
@@ -180,6 +197,7 @@ int main() {
     testePenalidadeDisco();
     testeLiberacaoProcesso();
     testeIntegracaoRamLoader();
+    testeRamLoaderPreservaDadoAposNovaExpulsao();
     GerenciadorSubstituicao::imprimirEstatisticas();
     GerenciadorSubstituicao::desativar();
     cout << "Todos os testes de substituicao (FIFO/LRU) passaram!\n";
