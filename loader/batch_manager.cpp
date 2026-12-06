@@ -7,7 +7,7 @@
 #include "../src/kernel/multicore.hpp"
 
 #include <algorithm>
-#include <deque>
+#include <stdexcept>
 #include <iostream>
 #include <utility>
 
@@ -17,6 +17,10 @@ constexpr const char* ARQUIVO_SAIDA = "output.dat";
 
 void BatchManager::executarLote(const std::vector<std::string>& listaArquivosJobs,
                                 const ConfiguracaoLote& configuracao) {
+    if (!configuracao.prioridades.empty() &&
+        configuracao.prioridades.size() != listaArquivosJobs.size()) {
+        throw std::invalid_argument("Informe uma prioridade por arquivo de job");
+    }
     clockGlobal = 0;
     instExecutadas = 0;
     acessosMemoria = 0;
@@ -24,7 +28,9 @@ void BatchManager::executarLote(const std::vector<std::string>& listaArquivosJob
     GerenciadorSubstituicao::configurar(configuracao.substituicao, configuracao.quadros);
 
     std::cout << "[SIMULADOR RISC 16-BITS] " << configuracao.nucleos
-              << " nucleo(s), quantum " << configuracao.quantum << '\n';
+              << " nucleo(s), quantum " << configuracao.quantum
+              << ", escalonamento " << Scheduler::nome(configuracao.escalonamento)
+              << ", modo " << (configuracao.quantum ? "preemptivo" : "nao preemptivo") << '\n';
 
     std::vector<PCB> processos;
     std::vector<JobMetrics> relatorios(listaArquivosJobs.size());
@@ -55,30 +61,39 @@ void BatchManager::executarLote(const std::vector<std::string>& listaArquivosJob
 
         PCB pcb;
         pcb.pid = job.id;
+        pcb.tamanhoCodigo = job.instrucoes.size();
+        if (!configuracao.prioridades.empty()) pcb.prioridade = configuracao.prioridades[i];
         processos.push_back(std::move(pcb));
     }
 
     Multicore maquina(configuracao.nucleos, std::move(processos));
-    std::deque<std::size_t> prontos;
+    Scheduler prontos(configuracao.escalonamento);
     for (std::size_t i = 0; i < maquina.processos().size(); ++i) {
-        prontos.push_back(i);
+        prontos.enfileirar(i);
     }
 
     std::size_t restantes = maquina.processos().size();
     while (restantes > 0) {
-        // O escalonador pode substituir esta fila sem alterar os núcleos ou os PCBs.
-        for (std::size_t n = 0; n < maquina.quantidadeNucleos() && !prontos.empty(); ++n) {
+        // Todos os jobs foram admitidos antes do ciclo 0.
+        for (std::size_t n = 0; n < maquina.quantidadeNucleos() && !prontos.vazio(); ++n) {
             if (!maquina.processoEmExecucao(n)) {
-                maquina.despachar(n, prontos.front(), configuracao.quantum);
-                prontos.pop_front();
+                const auto indice = prontos.selecionar(maquina.processos());
+                maquina.despachar(n, indice, configuracao.quantum);
+                if (configuracao.rastrear)
+                    std::cout << "[ESC] t=" << maquina.cicloAtual() << " core=" << n
+                              << " pid=" << maquina.processos()[indice].pid << " despacho\n";
             }
         }
 
         for (std::size_t indice : maquina.avancarCiclo()) {
             const PCB& pcb = maquina.processos()[indice];
             if (pcb.estado == EstadoProcesso::PRONTO) {
-                prontos.push_back(indice);
+                prontos.enfileirar(indice);
+                if (configuracao.rastrear)
+                    std::cout << "[ESC] t=" << maquina.cicloAtual() << " pid=" << pcb.pid << " preempcao\n";
             } else {
+                if (configuracao.rastrear)
+                    std::cout << "[ESC] t=" << maquina.cicloAtual() << " pid=" << pcb.pid << " finalizado\n";
                 MMU::desalocarProcesso(pcb.pid);
                 --restantes;
             }
