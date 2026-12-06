@@ -8,7 +8,6 @@
 | `src/memory.hpp/.cpp` | Dois ganchos novos na MMU (`definirGanchosSubstituicao`): carga de bloco e liberação de processo. Nada do que já existia mudou de comportamento |
 | `tests/teste_substituicao.cpp` | 8 testes, entre eles as cadeias clássicas (Silberschatz: FIFO 15 / LRU 12; anomalia de Belady) |
 | `tests/experimento_substituicao.cpp` | Gera `log/substituicao.csv` (FIFO x LRU de 2 a 64 quadros) para o artigo |
-| `docs/artigo/secao_substituicao.tex` | Subseção do artigo IEEE com pseudocódigo, fluxograma (TikZ), tabelas, gráfico e discussão |
 | `Makefile` | `make test_substituicao`, `make experimento_substituicao` e o módulo novo dentro do `make test` |
 
 ## Como usar (Integrantes 3, 4 e 5)

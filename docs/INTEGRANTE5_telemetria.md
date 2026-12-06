@@ -12,9 +12,7 @@
 | `tests/job4..job8` | Jobs de estresse de CPU e memória |
 | `tests/teste_metricas.cpp` | Testes das fórmulas, do baseline calculado à mão, de 48 combinações e dos arquivos |
 | `tests/experimentos.sh` | Bateria experimental (58 simulações) |
-| `tests/graficos.py` | Figuras (PDF/PNG) e tabelas LaTeX do artigo |
-| `Makefile` | `test_metricas`, `experimentos`, `graficos`; `-static` no Windows |
-| `docs/artigo/` | `main.tex` (IEEEtran), Introdução, Metodologia, Resultados e Conclusão |
+| `Makefile` | `test_metricas`, `experimentos`; `-static` no Windows |
 
 ## Métricas
 
@@ -50,24 +48,13 @@ Gera `log/teste_rr_preemptivo_q4_4nucleos_lru_8quadros.log` e acrescenta
 linhas a `log/metricas.csv` e `log/processos.csv`. Use `--log nenhum` para não
 gravar arquivos.
 
-## Experimentos e gráficos
+## Experimentos
 
 ```bash
 make experimentos   # log/experimentos/{metricas.csv, processos.csv, *.log}
-make graficos       # docs/artigo/figuras/{fig_*.pdf, fig_*.png, tabela_*.tex}
 ```
 
 - **E1:** 4 políticas × 2 modos × {1, 2, 4, 8} núcleos. O *baseline* single-core é
   FCFS não preemptivo com 1 núcleo, que equivale à execução sequencial da versão anterior.
 - **E2:** RR com quantum de 1 a 64, em 1 e 4 núcleos.
 - **E3:** FIFO × LRU com 4 a 32 quadros (RR q=4, 4 núcleos).
-
-## Artigo no Overleaf
-
-1. Crie um projeto a partir do template oficial *IEEE Conference Template*.
-2. Envie todo o conteúdo de `docs/artigo/` (incluindo a pasta `figuras/`) e
-   defina `main.tex` como documento principal.
-3. As seções dos integrantes 1 e 4 devem se chamar `secao_memoria.tex` e
-   `secao_escalonamento.tex`. Enquanto não existirem, o `main.tex` as pula
-   automaticamente.
-4. Preencha os nomes dos autores no `\author{...}` do `main.tex`.

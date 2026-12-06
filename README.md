@@ -29,7 +29,6 @@ O projeto implementa uma CPU modular, memória RAM, processamento em lote
 
 ### Documentação
 
-- [Artigo IEEE (fonte LaTeX)](docs/artigo/main.tex)
 - [Manual da Máquina — Assembly](docs/SO_ManualAssembly.pdf)
 - [Substituição FIFO/LRU](docs/INTEGRANTE2_substituicao.md)
 - [Escalonamento e preempção](docs/INTEGRANTE4_escalonamento.md)
@@ -40,7 +39,7 @@ O projeto implementa uma CPU modular, memória RAM, processamento em lote
 
 ``` text
 .
-├── docs/           # Documentação e artigo (docs/artigo/)
+├── docs/           # Documentação
 ├── loader/         # Batch, clock, parser, métricas, telemetria e logs
 ├── src/
 │   ├── cpu/        # CPU, ULA, controle e registradores
@@ -125,11 +124,10 @@ grava:
 ./simulador --log nenhum ...        # sem arquivos de log
 ```
 
-### Experimentos e gráficos do artigo
+### Experimentos do artigo
 
 ```bash
 make experimentos   # 58 simulacoes (Single-Core x Multicore) em log/experimentos/
-make graficos       # figuras e tabelas em docs/artigo/figuras/ (Python 3 + pandas + matplotlib)
 ```
 
 Detalhes em [Telemetria, logs e experimentos](docs/INTEGRANTE5_telemetria.md).

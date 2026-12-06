@@ -12,9 +12,6 @@ LDFLAGS   :=
 # o que causa segfault.
 ifeq ($(OS),Windows_NT)
     CXXFLAGS += -static
-    PYTHON   ?= python
-else
-    PYTHON   ?= python3
 endif
 
 # Diretórios
@@ -65,7 +62,6 @@ TEST_METR_BIN    := $(BUILD_DIR)/test_metricas
 EXP_SUBST_BIN    := $(BUILD_DIR)/experimento_substituicao
 
 EXP_DIR          := log/experimentos
-FIG_DIR          := docs/artigo/figuras
 
 # substituicao FIFO/LRU
 SUBST_OBJS := $(BUILD_DIR)/$(SRC_DIR)/memory.o \
@@ -73,7 +69,7 @@ SUBST_OBJS := $(BUILD_DIR)/$(SRC_DIR)/memory.o \
               $(BUILD_DIR)/$(LOADER_DIR)/clock_core.o \
               $(BUILD_DIR)/$(LOADER_DIR)/metrics.o
 
-.PHONY: all run test test_ula test_registers test_cpu test_control_unit test_memoria test_cpu_memoria test_substituicao test_multicore test_scheduler test_metricas experimento_substituicao experimentos graficos clean help
+.PHONY: all run test test_ula test_registers test_cpu test_control_unit test_memoria test_cpu_memoria test_substituicao test_multicore test_scheduler test_metricas experimento_substituicao experimentos clean help
 
 # Target padrão
 all: $(TARGET)
@@ -212,12 +208,9 @@ test_metricas: $(TEST_METR_BIN)
 	@echo "--- Executando Testes de Metricas e Logs ---"
 	@./$(TEST_METR_BIN)
 
-# Experimentos e graficos do artigo (Integrante 5)
+# Experimentos do artigo (Integrante 5)
 experimentos: $(TARGET)
 	@sh tests/experimentos.sh ./$(TARGET) $(EXP_DIR)
-
-graficos: experimentos
-	@$(PYTHON) tests/graficos.py $(EXP_DIR) $(FIG_DIR)
 
 # Executa todos os testes
 test: test_registers test_ula test_control_unit test_cpu test_memoria test_cpu_memoria test_substituicao test_multicore test_scheduler test_metricas
@@ -254,6 +247,5 @@ help:
 	@echo "  make test_metricas  - Testa as metricas (espera, retorno, Ek, throughput) e os logs"
 	@echo "  make experimento_substituicao - Gera log/substituicao.csv (FIFO x LRU)"
 	@echo "  make experimentos   - Roda a bateria Single-Core x Multicore em log/experimentos/"
-	@echo "  make graficos       - Roda os experimentos e gera os graficos em docs/artigo/figuras/"
 	@echo "  make clean          - Remove os binários e diretório de build"
 	@echo "  make help           - Exibe esta mensagem de ajuda"
