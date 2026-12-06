@@ -21,6 +21,7 @@ O projeto implementa uma CPU modular, memória RAM, processamento em lote
     -   Área protegida do sistema: `0x0000`--`0x01FF`
     -   Área de usuário a partir de `0x0200`
 -   Lote fechado com execução em múltiplos núcleos e troca de contexto por quantum
+-   Escalonamento FCFS, SJN, Round Robin e Prioridade, com ou sem preempção
 -   Simulação de clock e acessos à RAM/disco
 -   Geração de métricas em `output.dat`
 
@@ -39,6 +40,7 @@ O projeto implementa uma CPU modular, memória RAM, processamento em lote
 ├── src/
 │   ├── cpu/        # CPU, ULA, controle e registradores
 │   ├── kernel/     # Núcleos, PCBs e troca de contexto
+│   ├── scheduler/  # Políticas de escalonamento
 │   └── memory.*    # Memória principal e MMU
 ├── tests/          # Testes
 ├── main.cpp
@@ -87,6 +89,18 @@ o `HALT`. Escolha `--nucleos 1` para executar com um núcleo ou informe um
 ./simulador --nucleos 2 --substituicao lru --quadros 1
 ```
 
+Escolha também a política e o modo de execução:
+
+```bash
+./simulador --escalonador sjn --modo nao-preemptivo --nucleos 2
+./simulador --escalonador rr --modo preemptivo --quantum 2 --nucleos 2
+./simulador --escalonador prioridade --prioridades 3,1,2 --rastrear
+```
+
+Menor número significa maior prioridade. O SJN usa o tamanho original do código.
+Para detalhes dos modos, parâmetros e testes, consulte
+[Escalonamento e preempção](docs/INTEGRANTE4_escalonamento.md).
+
 O total de ciclos multicore conta um passo por núcleo ocupado no mesmo ciclo.
 O relatório por job registra separadamente o custo de acessos à RAM e ao disco.
 
@@ -105,6 +119,7 @@ make test_cpu
 make test_memoria
 make test_cpu_memoria
 make test_multicore
+make test_scheduler
 ```
 
 ### Limpar

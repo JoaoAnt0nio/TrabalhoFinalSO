@@ -3,6 +3,7 @@
 
 #include "../cpu/registers/register_bank.hpp"
 #include <cstdint>
+#include <cstddef>
 #include <string>
 
 enum class EstadoProcesso { PRONTO, EXECUTANDO, FINALIZADO };
@@ -20,6 +21,7 @@ struct PCB {
     uint32_t acessosRAM = 0;
     uint32_t acessosDisco = 0;
     std::string erro{};
+    std::size_t tamanhoCodigo = 0; // Estimativa estatica usada pelo SJN.
 };
 
 #endif // PCB_HPP
