@@ -33,8 +33,10 @@ bool lerPrioridades(std::string_view texto, std::vector<int>& prioridades) {
 void imprimirUso(std::ostream& saida) {
     saida << "Uso: ./simulador [--nucleos N] [--quantum Q] [--substituicao fifo|lru] "
           << "[--quadros N] [--escalonador fcfs|sjn|rr|prioridade]\n"
-          << "  [--modo preemptivo|nao-preemptivo] [--prioridades P1,P2,...] [--rastrear] [arquivos de jobs]\n"
-          << "  Menor numero = maior prioridade. Quantum zero = sem preempcao.\n";
+          << "  [--modo preemptivo|nao-preemptivo] [--prioridades P1,P2,...] [--rastrear]\n"
+          << "  [--log DIR|nenhum] [--rotulo NOME] [arquivos de jobs]\n"
+          << "  Menor numero = maior prioridade. Quantum zero = sem preempcao.\n"
+          << "  Metricas: DIR/<experimento>.log, DIR/metricas.csv e DIR/processos.csv (padrao: log/).\n";
 }
 
 } // namespace
@@ -71,6 +73,15 @@ int main(int argc, char* argv[]) {
         }
 
         const std::string_view valor = argv[++i];
+        // Opcoes de telemetria (Integrante 5)
+        if (opcao == "--log") {
+            configuracao.diretorioLog = (valor == "nenhum") ? "" : std::string(valor);
+            continue;
+        }
+        if (opcao == "--rotulo") {
+            configuracao.rotulo = std::string(valor);
+            continue;
+        }
         if (opcao == "--escalonador") politicaInformada = true;
         if (opcao == "--quantum") quantumInformado = true;
         if (opcao == "--modo") modo = valor;

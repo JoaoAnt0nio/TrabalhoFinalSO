@@ -1,0 +1,26 @@
+// Job 5 (Integrante 5): estresse de memoria. Ocupa 4 blocos (codigo no 0,
+// dados nos blocos 1, 2 e 3) e acessa os tres em cada uma das 20 iteracoes.
+1041 // LOAD  R0, [0x41]   zero
+1181 // LOAD  R1, [0x81]   1
+13C1 // LOAD  R3, [0xC1]   contador = 20
+730F // BEQ   R3, R0, 0x0F contador == 0: desvia para o HALT
+1440 // LOAD  R4, [0x40]   A (bloco 1)
+2441 // ADD   R4, R4, R1
+3440 // STORE R4, [0x40]
+1580 // LOAD  R5, [0x80]   B (bloco 2)
+2551 // ADD   R5, R5, R1
+3580 // STORE R5, [0x80]
+16C0 // LOAD  R6, [0xC0]   C (bloco 3)
+2661 // ADD   R6, R6, R1
+36C0 // STORE R6, [0xC0]
+4331 // SUB   R3, R3, R1   contador--
+8003 // JUMP  0x003
+F000 // HALT
+
+.data
+40 0000 // esperado: A = B = C = 0x14
+41 0000
+80 0000
+81 0001
+C0 0000
+C1 0014

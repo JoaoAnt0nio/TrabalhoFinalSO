@@ -14,6 +14,10 @@ private:
     static JobMetrics metricasAtuais;
 
 public:
+    // Calcula médias, Ek, utilização e throughput a partir de porProcesso,
+    // porNucleo e ciclosTotais (Integrante 5).
+    static void consolidar(TelemetriaSimulacao& telemetria);
+
     static void iniciarJob(int id, const std::string& nome);
     static void registrarInstrucao(uint32_t qtd = 1);
     static void registrarAcessoRAM(uint32_t qtd = 1);

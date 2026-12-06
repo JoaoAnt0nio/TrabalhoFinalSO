@@ -1,0 +1,30 @@
+% Conclusao (Integrante 5)
+\section{Conclus\~ao}
+\label{sec:conclusao}
+
+Este trabalho estendeu um simulador RISC de 16~bits \emph{single-core} para
+uma arquitetura com $n$ n\'ucleos e mem\'oria unificada. Foram adicionados
+o fatiamento de endere\c{c}os em bloco e deslocamento, a substitui\c{c}\~ao
+FIFO e LRU com \emph{swap}, quatro pol\'iticas de escalonamento nos modos
+preemptivo e n\~ao preemptivo e um m\'odulo de telemetria que registra em
+\emph{log} as m\'etricas pedidas. Como o lote \'e fechado e o simulador \'e
+determin\'istico, cada resultado pode ser reproduzido exatamente e conferido
+\`a m\~ao.
+
+Os experimentos mostraram que o ganho do multicore depende da carga. A
+espera m\'edia caiu mais de 96\% com quatro n\'ucleos. Por\'em, o
+\emph{speedup} do \emph{makespan} parou em 2,37$\times$, limitado pelo
+processo mais longo, e a utiliza\c{c}\~ao m\'edia caiu para cerca de 59\%,
+com n\'ucleos muito desequilibrados. Entre as pol\'iticas, o RR deu o menor
+tempo de resposta. O SJN reduziu a espera, mas sofreu com a estimativa
+est\'atica do tamanho dos processos. A Prioridade sem envelhecimento
+reproduziu o efeito comboio. O \emph{quantum} trocou responsividade por
+trocas de contexto, na propor\c{c}\~ao esperada. Na mem\'oria, o LRU gerou
+at\'e 37\% menos faltas que o FIFO, mas n\~ao em todos os tamanhos de
+mem\'oria.
+
+Como trabalhos futuros, sugerem-se: cobrar no rel\'ogio de escalonamento o
+custo da troca de contexto e o bloqueio por falta de bloco; estimar o
+\emph{burst} do SJN pela m\'edia exponencial das execu\c{c}\~oes anteriores;
+adicionar envelhecimento \`a Prioridade; e implementar balanceamento de carga
+com migra\c{c}\~ao de processos entre n\'ucleos.

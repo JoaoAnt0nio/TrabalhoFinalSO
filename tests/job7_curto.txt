@@ -1,0 +1,9 @@
+// Job 7 (Integrante 5): job mais curto. No FCFS, aguarda os jobs longos.
+1008 // LOAD  R0, [0x08]  -> 9
+2100 // ADD   R1, R0, R0  -> 18
+3109 // STORE R1, [0x09]
+F000 // HALT
+
+.data
+08 0009
+09 0000 // esperado: 0x12

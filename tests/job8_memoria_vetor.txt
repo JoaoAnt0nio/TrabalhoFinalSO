@@ -1,0 +1,28 @@
+// Job 8 (Integrante 5): soma 12 vezes um vetor distribuido em 4 blocos.
+// Com poucos quadros, evidencia a diferenca entre FIFO e LRU.
+1031 // LOAD  R0, [0x31]   zero
+1132 // LOAD  R1, [0x32]   1
+1333 // LOAD  R3, [0x33]   repeticoes = 12
+730E // BEQ   R3, R0, 0x0E contador == 0: desvia para o STORE
+1430 // LOAD  R4, [0x30]   v[0] (bloco 0)
+1570 // LOAD  R5, [0x70]   v[1] (bloco 1)
+2645 // ADD   R6, R4, R5
+14B0 // LOAD  R4, [0xB0]   v[2] (bloco 2)
+2664 // ADD   R6, R6, R4
+15F0 // LOAD  R5, [0xF0]   v[3] (bloco 3)
+2665 // ADD   R6, R6, R5
+2776 // ADD   R7, R7, R6   acumulador += soma
+4331 // SUB   R3, R3, R1
+8003 // JUMP  0x003
+3734 // STORE R7, [0x34]
+F000 // HALT
+
+.data
+30 0001
+31 0000
+32 0001
+33 000C
+34 0000 // esperado: 0x78 (12 * 10)
+70 0002
+B0 0003
+F0 0004

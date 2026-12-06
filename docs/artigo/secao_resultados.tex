@@ -1,0 +1,185 @@
+% Resultados (Integrante 5). Numeros e figuras gerados por make graficos.
+\section{Resultados e Discuss\~ao}
+\label{sec:resultados}
+
+A Tabela~\ref{tab:resultados} resume as m\'etricas do experimento E1 para um
+e quatro n\'ucleos. As subse\c{c}\~oes a seguir discutem cada aspecto.
+
+\input{figuras/tabela_resultados}
+
+\subsection{Single-core versus multicore}
+Com um n\'ucleo, o \emph{makespan} \'e de 773~ciclos em todas as pol\'iticas.
+Esse valor \'e a soma dos \emph{bursts} do lote: um \'unico n\'ucleo nunca
+fica ocioso enquanto h\'a processos prontos, e a ordem de execu\c{c}\~ao n\~ao
+muda o trabalho total. A pol\'itica s\'o altera a forma como a espera se
+distribui entre os processos.
+
+Com v\'arios n\'ucleos, a espera praticamente desaparece
+(Fig.~\ref{fig:espera}). Com quatro n\'ucleos, o tempo m\'edio de espera cai
+de 282,9 para 6,1~ciclos no FCFS n\~ao preemptivo e de 490,1 para
+7,4~ciclos na Prioridade. O tempo m\'edio de retorno cai de 379,5 para
+102,8~ciclos no \emph{baseline}, uma redu\c{c}\~ao de 73\%. O
+\emph{throughput} sobe de 10,3 para cerca de 24,5~processos por mil ciclos.
+
+O ganho no \emph{makespan}, por\'em, \'e bem menor que o n\'umero de
+n\'ucleos (Fig.~\ref{fig:nucleos}b). Para $n$ n\'ucleos, o \emph{makespan}
+\'e limitado por baixo por $\max(\lceil W/n \rceil, B_{\max})$, onde
+$W=773$ \'e o trabalho total e $B_{\max}=326$ \'e o maior \emph{burst} (o do
+\texttt{job4}). Um processo sequencial n\~ao pode ser dividido entre
+n\'ucleos, ent\~ao o \emph{speedup} n\~ao passa de $773/326 = 2{,}37$, um
+efeito an\'alogo \`a Lei de Amdahl~\cite{amdahl}. Com dois n\'ucleos, o
+limite inferior \'e de 387~ciclos. O SJN chega a 405~ciclos
+(\emph{speedup} de 1,91), enquanto FCFS e Prioridade ficam em 441 e
+447~ciclos. Com quatro n\'ucleos, todas as pol\'iticas ficam entre 326 e
+333~ciclos, praticamente no limite. Com oito n\'ucleos, cada processo
+ganha um n\'ucleo em $t=0$, as quatro pol\'iticas ficam id\^enticas e a espera
+\'e nula. Nesse ponto, mais n\'ucleos s\'o aumentam a ociosidade.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_nucleos}
+\caption{(a) Tempo m\'edio de retorno e (b) \emph{speedup} do
+\emph{makespan} em rela\c{c}\~ao ao \emph{baseline} (FCFS n\~ao preemptivo
+com 1 n\'ucleo), em fun\c{c}\~ao do n\'umero de n\'ucleos. FCFS, SJN e
+Prioridade no modo n\~ao preemptivo; RR com \emph{quantum} de 4~ciclos. A
+linha tracejada \'e o limite imposto pelo processo mais longo.}
+\label{fig:nucleos}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_espera}
+\caption{Tempo m\'edio de espera por pol\'itica e modo (NP = n\~ao
+preemptivo, P = preemptivo com $q=4$), com 1 e 4 n\'ucleos.}
+\label{fig:espera}
+\end{figure}
+
+\subsection{Compara\c{c}\~ao entre as pol\'iticas}
+\textbf{FCFS.} Com um n\'ucleo, o \texttt{job4} (326~ciclos) entra em quarto
+lugar e atrasa todos os jobs seguintes. \'E o efeito comboio: o
+\texttt{job7}, de 4~instru\c{c}\~oes, espera 631~ciclos.
+
+\textbf{SJN.} O SJN reduz a espera m\'edia para 220,3~ciclos, mas fica longe
+do \'otimo. Ordenando pelos \emph{bursts} reais, a espera m\'edia seria de
+96,6~ciclos (c\'alculo anal\'itico). A diferen\c{c}a vem da estimativa
+est\'atica: o SJN ordena pelo tamanho do arquivo, e o \texttt{job4} tem s\'o
+9~instru\c{c}\~oes no arquivo, embora execute 326. Por isso ele \'e
+despachado em quinto lugar e atrasa os tr\^es \'ultimos. No modo preemptivo,
+o SJN fica um pouco pior (226,4~ciclos), pois reavalia a mesma estimativa
+errada a cada \emph{quantum}. Curiosamente, com dois n\'ucleos, o mesmo
+erro favorece o SJN, que teve o melhor \emph{makespan} (405~ciclos) e a
+maior utiliza\c{c}\~ao (95,4\%). Achando que o \texttt{job4} \'e curto, o SJN
+o despacha j\'a em $t=10$. Ele ocupa o n\'ucleo~0 at\'e o ciclo 336, enquanto
+o \texttt{job5} e o \texttt{job8} executam no n\'ucleo~1. Come\c{c}ar cedo o
+processo mais longo \'e justamente a heur\'istica cl\'assica para equilibrar
+carga entre processadores, e ela minimiza o \emph{makespan}.
+
+\textbf{Prioridade.} O \texttt{job4} recebeu a maior prioridade de
+prop\'osito, e a Prioridade se torna o pior caso: espera m\'edia de
+490,1~ciclos em um n\'ucleo. O modo preemptivo gera os mesmos tempos que o
+n\~ao preemptivo. A prioridade \'e fixa e n\~ao h\'a envelhecimento
+(\emph{aging}), ent\~ao, a cada fim de \emph{quantum}, o pr\'oprio
+\texttt{job4} \'e escolhido de novo: s\~ao 189~preemp\c{c}\~oes, mas apenas
+7~trocas de contexto efetivas. Em um sistema com chegadas cont\'inuas, essa
+pol\'itica poderia causar inani\c{c}\~ao (\emph{starvation}) dos processos de
+baixa prioridade.
+
+\textbf{RR.} O RR tem a mesma espera m\'edia do FCFS preemptivo, porque ambos
+reinserem o processo no fim da fila. Seu ponto forte \'e o tempo de
+resposta: 14,0~ciclos em um n\'ucleo, contra 282,9 no \emph{baseline}. O RR
+\'e a pol\'itica mais justa do ponto de vista de um processo interativo.
+
+\subsection{Preemp\c{c}\~ao e \emph{quantum}}
+A Fig.~\ref{fig:quantum} mostra o efeito do \emph{quantum} no RR. Com um
+n\'ucleo, o tempo m\'edio de resposta cresce linearmente com o
+\emph{quantum} (3,5; 7,0; 14,0~ciclos para $q=1,2,4$). Enquanto nenhum
+processo termina antes de esgotar sua fatia, o valor \'e
+$\frac{N-1}{2}\,q$, pois o $i$-\'esimo processo espera $i-1$ fatias
+completas antes do primeiro despacho. Para \emph{quanta} maiores, os jobs
+curtos terminam antes do fim da fatia, e o crescimento fica abaixo dessa
+reta. J\'a as trocas de contexto caem na
+propor\c{c}\~ao inversa: de 692 para 16 quando $q$ vai de 1 para 64. A espera
+m\'edia quase n\~ao muda (cerca de 190~ciclos) at\'e $q=64$, quando o RR
+passa a se comportar como FCFS e a espera sobe para 214~ciclos. O
+\emph{quantum} \'e, portanto, uma troca entre responsividade e
+sobrecarga. Neste modelo, a troca de contexto n\~ao custa ciclos, ent\~ao um
+\emph{quantum} muito pequeno parece de gra\c{c}a. Em um sistema real, as 692
+trocas com $q=1$ consumiriam uma fra\c{c}\~ao significativa da CPU. Com
+quatro n\'ucleos, h\'a menos disputa: as trocas efetivas caem para 97 com
+$q=1$ e a resposta m\'edia fica abaixo de 7~ciclos para qualquer
+\emph{quantum}.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_quantum}
+\caption{Efeito do \emph{quantum} no RR com 1 e 4 n\'ucleos: (a) tempo m\'edio
+de resposta; (b) trocas de contexto efetivas (n\'ucleo passa a executar outro
+processo) e preemp\c{c}\~oes por fim de \emph{quantum}.}
+\label{fig:quantum}
+\end{figure*}
+
+\subsection{Utiliza\c{c}\~ao e efici\^encia por n\'ucleo}
+A utiliza\c{c}\~ao m\'edia da CPU cai \`a medida que se adicionam n\'ucleos:
+100\% com um n\'ucleo, de 86,5\% a 95,4\% com dois, cerca de 59\% com quatro
+e 29,6\% com oito (Fig.~\ref{fig:utilizacao}b). A efici\^encia por n\'ucleo
+explica essa queda (Fig.~\ref{fig:utilizacao}a). Com quatro n\'ucleos, o
+n\'ucleo que recebe o \texttt{job4} fica ocupado durante toda a
+simula\c{c}\~ao ($E_k=100\%$), enquanto outro termina seus jobs curtos e
+fica ocioso por quase todo o tempo ($E_k \approx 12\%$). A carga est\'a
+desequilibrada porque o lote tem um processo dominante, e um escalonador sem
+migra\c{c}\~ao de trabalho n\~ao pode dividi-lo. O \emph{throughput} global
+estabiliza em 24,5~processos por mil ciclos a partir de quatro n\'ucleos:
+ele \'e limitado pelo t\'ermino do \texttt{job4}, n\~ao pela capacidade da
+m\'aquina.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_utilizacao}
+\caption{(a) Efici\^encia $E_k$ de cada n\'ucleo com 4 n\'ucleos; (b)
+utiliza\c{c}\~ao m\'edia da CPU em fun\c{c}\~ao do n\'umero de n\'ucleos.}
+\label{fig:utilizacao}
+\end{figure*}
+
+\subsection{Mem\'oria: FIFO versus LRU no lote real}
+O experimento E3 complementa o experimento sint\'etico da
+Se\c{c}\~ao~\ref{sec:substituicao}, agora com os processos do lote executando
+nos quatro n\'ucleos (Fig.~\ref{fig:memoria} e Tabela~\ref{tab:memoria}). O
+lote ocupa 14~blocos l\'ogicos. Com 16 quadros ou mais, n\~ao h\'a nenhuma
+falta. Abaixo disso, as faltas crescem rapidamente. Com 4~quadros, o LRU
+gera 259~faltas contra 312 do FIFO (17\% a menos). Com 6~quadros, gera 95
+contra 150 (37\% a menos). O LRU preserva os blocos que o la\c{c}o de cada
+processo acabou de usar, enquanto o FIFO expulsa pela ordem de carga e
+acaba removendo blocos ainda em uso. Com 8~quadros, por\'em, o FIFO foi
+ligeiramente melhor (76 contra 80 faltas). O LRU n\~ao \'e superior em todo
+ponto: com quatro n\'ucleos intercalando acessos, o bloco usado h\'a mais
+tempo pode ser justamente o pr\'oximo de outro processo.
+
+A penalidade de disco \'e o dado mais revelador. Com 4~quadros, as faltas
+custam 19\,650~ciclos no FIFO e 17\,000 no LRU, cerca de 59 e 51~vezes o
+\emph{makespan} de 333~ciclos. Neste simulador, essa lat\^encia \'e
+contabilizada \`a parte e n\~ao atrasa o rel\'ogio de escalonamento, por
+isso as m\'etricas de tempo do E3 n\~ao mudam com o n\'umero de quadros. Em
+um sistema real, o processo que sofre a falta seria bloqueado durante o
+acesso ao disco, e o \emph{thrashing} dominaria o tempo de execu\c{c}\~ao.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_memoria}
+\caption{Taxa de faltas de bloco do lote de 8 processos em 4 n\'ucleos (RR,
+$q=4$) em fun\c{c}\~ao do n\'umero de quadros de usu\'ario.}
+\label{fig:memoria}
+\end{figure}
+
+\input{figuras/tabela_memoria}
+
+\subsection{Limita\c{c}\~oes}
+Os resultados devem ser lidos \`a luz de tr\^es simplifica\c{c}\~oes do
+modelo. Primeiro, a troca de contexto e as faltas de bloco n\~ao consomem
+ciclos do rel\'ogio de escalonamento. Isso favorece \emph{quanta} pequenos e
+esconde o custo do \emph{thrashing}. Segundo, n\~ao h\'a E/S durante a
+execu\c{c}\~ao, ent\~ao os processos nunca bloqueiam. Em uma carga com E/S,
+a preemp\c{c}\~ao e o multicore teriam ainda mais oportunidade de sobrepor
+computa\c{c}\~ao e espera. Terceiro, a carga \'e pequena e escolhida para
+evidenciar efeitos espec\'ificos, como o processo dominante e a estimativa
+errada do SJN. Lotes maiores e mais homog\^eneos tenderiam a um
+\emph{speedup} mais pr\'oximo do linear.

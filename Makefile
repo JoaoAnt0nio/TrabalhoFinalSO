@@ -8,6 +8,15 @@ CXX       := g++
 CXXFLAGS  := -std=c++17 -Wall -Wextra -Wpedantic -O2 -I. -Isrc
 LDFLAGS   :=
 
+# Windows: -static evita carregar a libstdc++ de outro programa (ex.: Git),
+# o que causa segfault.
+ifeq ($(OS),Windows_NT)
+    CXXFLAGS += -static
+    PYTHON   ?= python
+else
+    PYTHON   ?= python3
+endif
+
 # Diretórios
 SRC_DIR     := src
 CPU_DIR     := $(SRC_DIR)/cpu
@@ -52,7 +61,11 @@ TEST_CPU_MEM_BIN := $(BUILD_DIR)/test_cpu_memoria
 TEST_SUBST_BIN   := $(BUILD_DIR)/test_substituicao
 TEST_MULTI_BIN   := $(BUILD_DIR)/test_multicore
 TEST_SCHED_BIN   := $(BUILD_DIR)/test_scheduler
+TEST_METR_BIN    := $(BUILD_DIR)/test_metricas
 EXP_SUBST_BIN    := $(BUILD_DIR)/experimento_substituicao
+
+EXP_DIR          := log/experimentos
+FIG_DIR          := docs/artigo/figuras
 
 # substituicao FIFO/LRU
 SUBST_OBJS := $(BUILD_DIR)/$(SRC_DIR)/memory.o \
@@ -60,7 +73,7 @@ SUBST_OBJS := $(BUILD_DIR)/$(SRC_DIR)/memory.o \
               $(BUILD_DIR)/$(LOADER_DIR)/clock_core.o \
               $(BUILD_DIR)/$(LOADER_DIR)/metrics.o
 
-.PHONY: all run test test_ula test_registers test_cpu test_control_unit test_memoria test_cpu_memoria test_substituicao test_multicore test_scheduler experimento_substituicao clean help
+.PHONY: all run test test_ula test_registers test_cpu test_control_unit test_memoria test_cpu_memoria test_substituicao test_multicore test_scheduler test_metricas experimento_substituicao experimentos graficos clean help
 
 # Target padrão
 all: $(TARGET)
@@ -138,6 +151,9 @@ $(TEST_MULTI_BIN): $(BUILD_DIR)/tests/teste_multicore.o $(COMMON_OBJS)
 $(TEST_SCHED_BIN): $(BUILD_DIR)/tests/test_scheduler.o $(COMMON_OBJS)
 	$(CXX) $(CXXFLAGS) $^ -o $@
 
+$(TEST_METR_BIN): $(BUILD_DIR)/tests/teste_metricas.o $(COMMON_OBJS)
+	$(CXX) $(CXXFLAGS) $^ -o $@
+
 $(EXP_SUBST_BIN): $(BUILD_DIR)/tests/experimento_substituicao.o $(SUBST_OBJS)
 	@mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) $^ -o $@
@@ -191,8 +207,20 @@ test_scheduler: $(TEST_SCHED_BIN) $(TARGET)
 	@./$(TEST_SCHED_BIN)
 	@sh tests/test_scheduler_cli.sh
 
+test_metricas: $(TEST_METR_BIN)
+	@echo ""
+	@echo "--- Executando Testes de Metricas e Logs ---"
+	@./$(TEST_METR_BIN)
+
+# Experimentos e graficos do artigo (Integrante 5)
+experimentos: $(TARGET)
+	@sh tests/experimentos.sh ./$(TARGET) $(EXP_DIR)
+
+graficos: experimentos
+	@$(PYTHON) tests/graficos.py $(EXP_DIR) $(FIG_DIR)
+
 # Executa todos os testes
-test: test_registers test_ula test_control_unit test_cpu test_memoria test_cpu_memoria test_substituicao test_multicore test_scheduler
+test: test_registers test_ula test_control_unit test_cpu test_memoria test_cpu_memoria test_substituicao test_multicore test_scheduler test_metricas
 	@echo ""
 	@echo "=========================================="
 	@echo "  TODOS OS TESTES PASSARAM COM SUCESSO!   "
@@ -223,6 +251,9 @@ help:
 	@echo "  make test_substituicao - Executa os testes de FIFO/LRU e swap"
 	@echo "  make test_multicore - Executa os testes de multicore e troca de contexto"
 	@echo "  make test_scheduler - Testa os quatro escalonadores e a CLI"
+	@echo "  make test_metricas  - Testa as metricas (espera, retorno, Ek, throughput) e os logs"
 	@echo "  make experimento_substituicao - Gera log/substituicao.csv (FIFO x LRU)"
+	@echo "  make experimentos   - Roda a bateria Single-Core x Multicore em log/experimentos/"
+	@echo "  make graficos       - Roda os experimentos e gera os graficos em docs/artigo/figuras/"
 	@echo "  make clean          - Remove os binários e diretório de build"
 	@echo "  make help           - Exibe esta mensagem de ajuda"

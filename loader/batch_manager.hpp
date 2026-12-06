@@ -1,6 +1,7 @@
 #ifndef BATCH_MANAGER_HPP
 #define BATCH_MANAGER_HPP
 
+#include "clock_types.hpp"
 #include "../src/memory/replacement.hpp"
 #include "../src/scheduler/scheduler.hpp"
 #include <cstddef>
@@ -16,12 +17,15 @@ struct ConfiguracaoLote {
     PoliticaEscalonamento escalonamento = PoliticaEscalonamento::FCFS;
     std::vector<int> prioridades; // Uma por arquivo; menor numero = maior prioridade.
     bool rastrear = false;
+    std::string diretorioLog = "log"; // vazio desativa os logs
+    std::string rotulo;
 };
 
 class BatchManager {
 public:
-    static void executarLote(const std::vector<std::string>& listaArquivosJobs,
-                             const ConfiguracaoLote& configuracao = {});
+    // Retorna a telemetria para uso nos testes.
+    static TelemetriaSimulacao executarLote(const std::vector<std::string>& listaArquivosJobs,
+                                            const ConfiguracaoLote& configuracao = {});
 };
 
 #endif // BATCH_MANAGER_HPP

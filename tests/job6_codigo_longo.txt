@@ -1,0 +1,43 @@
+// Job 6 (Integrante 5): maior arquivo do lote, sem lacos (32 instrucoes).
+// O SJN o executa por ultimo, apesar da execucao curta.
+1020 // LOAD  R0, [0x20]  -> 3
+1121 // LOAD  R1, [0x21]  -> 5
+1222 // LOAD  R2, [0x22]  -> 0x0F
+2301 // ADD   R3, R0, R1  -> 8
+2433 // ADD   R4, R3, R3  -> 16
+2543 // ADD   R5, R4, R3  -> 24
+4654 // SUB   R6, R5, R4  -> 8
+5752 // AND   R7, R5, R2  -> 8
+6370 // OR    R3, R7, R0  -> 11
+2433 // ADD   R4, R3, R3  -> 22
+2544 // ADD   R5, R4, R4  -> 44
+4651 // SUB   R6, R5, R1  -> 39
+3623 // STORE R6, [0x23]
+2766 // ADD   R7, R6, R6  -> 78
+5372 // AND   R3, R7, R2  -> 14
+2433 // ADD   R4, R3, R3  -> 28
+6540 // OR    R5, R4, R0  -> 31
+4651 // SUB   R6, R5, R1  -> 26
+3624 // STORE R6, [0x24]
+2766 // ADD   R7, R6, R6  -> 52
+2377 // ADD   R3, R7, R7  -> 104
+4430 // SUB   R4, R3, R0  -> 101
+5542 // AND   R5, R4, R2  -> 5
+6650 // OR    R6, R5, R0  -> 7
+2766 // ADD   R7, R6, R6  -> 14
+3725 // STORE R7, [0x25]
+2377 // ADD   R3, R7, R7  -> 28
+2433 // ADD   R4, R3, R3  -> 56
+2544 // ADD   R5, R4, R4  -> 112
+4651 // SUB   R6, R5, R1  -> 107
+3626 // STORE R6, [0x26]
+F000 // HALT
+
+.data
+20 0003
+21 0005
+22 000F
+23 0000 // esperado: 0x27
+24 0000 // esperado: 0x1A
+25 0000 // esperado: 0x0E
+26 0000 // esperado: 0x6B

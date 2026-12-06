@@ -23,26 +23,32 @@ O projeto implementa uma CPU modular, memória RAM, processamento em lote
 -   Lote fechado com execução em múltiplos núcleos e troca de contexto por quantum
 -   Escalonamento FCFS, SJN, Round Robin e Prioridade, com ou sem preempção
 -   Simulação de clock e acessos à RAM/disco
--   Geração de métricas em `output.dat`
+-   Estado final de cada job em `output.dat`
+-   Logs de telemetria por simulação em `log/`: tempo médio de espera, retorno e
+    resposta, utilização média da CPU, eficiência por núcleo e throughput global
 
 ### Documentação
 
-- [Documentação Final](docs/SO_Documentação.pdf)
+- [Artigo IEEE (fonte LaTeX)](docs/artigo/main.tex)
 - [Manual da Máquina — Assembly](docs/SO_ManualAssembly.pdf)
+- [Substituição FIFO/LRU](docs/INTEGRANTE2_substituicao.md)
+- [Escalonamento e preempção](docs/INTEGRANTE4_escalonamento.md)
+- [Telemetria, logs e experimentos](docs/INTEGRANTE5_telemetria.md)
 
 
 ##  Estrutura
 
 ``` text
 .
-├── docs/           # Documentação
-├── loader/         # Batch, clock, parser, métricas e relatório
+├── docs/           # Documentação e artigo (docs/artigo/)
+├── loader/         # Batch, clock, parser, métricas, telemetria e logs
 ├── src/
 │   ├── cpu/        # CPU, ULA, controle e registradores
 │   ├── kernel/     # Núcleos, PCBs e troca de contexto
 │   ├── scheduler/  # Políticas de escalonamento
 │   └── memory.*    # Memória principal e MMU
-├── tests/          # Testes
+├── tests/          # Testes, jobs, bateria experimental e gráficos
+├── log/            # Logs e CSVs de métricas (gerado)
 ├── main.cpp
 ├── Makefile
 ├── output.dat
@@ -104,6 +110,36 @@ Para detalhes dos modos, parâmetros e testes, consulte
 O total de ciclos multicore conta um passo por núcleo ocupado no mesmo ciclo.
 O relatório por job registra separadamente o custo de acessos à RAM e ao disco.
 
+### Métricas e logs
+
+Ao fim de cada simulação, o terminal mostra o resumo das métricas e o simulador
+grava:
+
+- `log/<experimento>.log`: tabelas por processo, por núcleo e de memória, além das médias;
+- `log/metricas.csv`: uma linha por simulação;
+- `log/processos.csv`: uma linha por processo.
+
+```bash
+./simulador --nucleos 4 --escalonador rr --quantum 4 --rotulo teste tests/job*.txt
+./simulador --log resultados/ ...   # outro diretorio
+./simulador --log nenhum ...        # sem arquivos de log
+```
+
+### Experimentos e gráficos do artigo
+
+```bash
+make experimentos   # 58 simulacoes (Single-Core x Multicore) em log/experimentos/
+make graficos       # figuras e tabelas em docs/artigo/figuras/ (Python 3 + pandas + matplotlib)
+```
+
+Detalhes em [Telemetria, logs e experimentos](docs/INTEGRANTE5_telemetria.md).
+
+### Windows
+
+O Makefile detecta o Windows e liga a `libstdc++` estaticamente (`-static`).
+Sem isso, o `simulador.exe` pode carregar a DLL de outro programa no `PATH`
+(por exemplo, a do Git) e encerrar com *Segmentation fault*.
+
 ### Testes
 Para executar toda a suíte de testes:
 ``` bash
@@ -120,6 +156,7 @@ make test_memoria
 make test_cpu_memoria
 make test_multicore
 make test_scheduler
+make test_metricas
 ```
 
 ### Limpar
@@ -157,6 +194,11 @@ F000
 
 Consulte o [Manual da Máquina --- Assembly](docs/SO_ManualAssembly.pdf)
 para o formato completo dos programas e a codificação das instruções.
+
+O lote padrão (`make run`) usa `job1` a `job3`. Os jobs `job4` a `job8`
+estressam os núcleos e a memória: `job4` é longo e limitado por CPU, `job5` e
+`job8` percorrem quatro blocos lógicos, `job6` tem o maior código sem laços e
+`job7` é o mais curto.
 
 ## Colaboradores
 
